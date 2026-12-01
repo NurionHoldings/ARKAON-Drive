@@ -1,33 +1,50 @@
 # ARKAON DRIVE
 
-Android voice assistant that hands off confirmed destinations to the installed TMAP app.
+한국어로 목적지를 확인하고, 확인된 좌표만 설치된 T맵 길안내로 넘기는 Android 앱과 공식 홈페이지입니다.
 
-## Current status
+1차 버전은 개발 골격입니다. 실기기에서 빌드, 설치, 음성 인식, T맵 경로 스킴은 아직 검증 전입니다.
 
-**MVP development scaffold. Not yet built, installed, or verified on an Android device.**
+## 1차 범위
 
-- Voice recognition: Android `SpeechRecognizer`, user-initiated only
-- Voice feedback: Android `TextToSpeech`
-- Destination resolution: user-provided local saved destinations only
-- Navigation: TMAP external-app invocation requires verified coordinates and the official integration spec
-- No continuous listening, wake word, background microphone, or claimed route-control functionality
-- No TMAP secret or API key in version control
+- 공식 홈페이지: `site/`
+- T맵 설치 여부 확인. 패키지 `com.skt.tmap.ku`
+- 한국어 음성 목적지 검색. 저장 장소를 먼저 보고, 기기에 입력한 T맵 앱 키가 있으면 [장소 통합 검색](https://apis.openapi.sk.com/tmap/pois)을 호출
+- 음성으로 이름과 주소를 확인한 뒤에만 길안내 실행
+- `site/version.json` 기준 APK 다운로드와 설치
+- 차량 블루투스 상태 표시, 안내 음성 전달, 호출어. 기본 호출어는 `아카온`
 
-## Safety boundaries
+호출어 기본값은 `아르카온`이며 기본으로 꺼져 있습니다. “집으로 가자”, “회사로 가자”, “서울역으로 가자”, “가까운 주유소”, “가까운 주차장”, “가장 저렴한 주유소”, “지난번에 갔던 …”을 구분합니다. 집과 회사는 사용자가 저장한 좌표만 쓰고, 주변 검색은 그 순간에만 위치를 묻습니다. 방문 이력은 설정에서 동의한 뒤에 기기에만 쌓입니다.
 
-Never navigate based on a fuzzy place-name match or made-up coordinates. Confirm the saved destination aloud and require explicit user confirmation before opening navigation. Do not access contacts, call logs, or location by default.
+“얼마나 남았어”, “안내 종료해 줘”, 안내 중인 경로를 원격으로 바꾸는 동작은 공개된 TMAP EDC SDK 목록에서 `RGData` 수신과 `requestCommand(SetStatus)`까지만 확인했습니다. `SetStatus`의 종료·목적지 변경 값과 남은 시간 필드가 이 앱에 연결되기 전에는 실행하지 않습니다. “목적지 변경해 줘”는 새 목적지를 받아 다시 확인한 뒤 T맵을 여는 동작입니다.
+
+## 안전 기준
+
+비슷한 지명이나 만든 좌표로 출발하지 않습니다. 좌표는 T맵 검색 결과이거나 사용자가 직접 확인한 값만 쓰며, 국내 범위 밖이거나 `0,0`이면 경로를 열지 않습니다. 연락처, 통화 기록, 위치는 보지 않습니다. T맵 앱 키는 기기에만 저장하고 Git에 넣지 않습니다.
+
+호출어는 기본으로 꺼져 있습니다. 사용자가 켜면 알림이 있는 포그라운드 동작으로만 마이크를 쓰고, 차량 블루투스에 연결됐을 때만 듣도록 기본 설정되어 있습니다. 이 구현은 Android 음성 인식을 반복 호출하며, 전용 온디바이스 호출어 엔진이 아닙니다.
+
+T맵 경로 호출은 공개된 앱 스킴 `tmap://route`에 `goalx=경도`, `goaly=위도`, `reqCoordType=WGS84GEO`를 넣습니다. 기기에서 목적지가 맞는지 확인하기 전에는 완료로 보지 않습니다.
+
+## 저장소 구성
+
+- `site/` — Netlify 게시 폴더. 빌드 명령 없음
+- `app/` — Android 앱 `kr.nurion.arkaon.drive`
+- `version.json` — 앱이 읽는 업데이트 목록. `apkReady`가 false이면 다운로드하지 않음
 
 ## Android Studio
 
-Open the repository in Android Studio after the Gradle wrapper is generated with a compatible Gradle installation. The first draft uses Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Java 17, compileSdk 35, minSdk 26. Run on a real device with TMAP installed.
+Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Java 17, compileSdk 35, minSdk 26. 이 폴더를 Android Studio로 열고, T맵이 설치된 기기에서 실행합니다.
 
-## Test milestones
+호출어와 업데이트를 쓰려면 마이크, 블루투스, 알림 권한을 허용합니다. 장소 검색을 쓰려면 [SK Open API](https://openapi.sk.com/)에서 받은 앱 키를 앱 설정에 입력합니다.
 
-1. APK builds locally and app launches
-2. User grants microphone permission; Korean speech recognition works
-3. Spoken saved destination is correctly recognized and confirmed
-4. TMAP app launch works
-5. Official, coordinate-based TMAP navigation handoff verified on-device (not yet implemented/verified)
-6. Headset/Bluetooth and microphone lifecycle verified
+## 홈페이지 배포
 
-Do not merge or release until device tests and official API/SDK usage terms are checked.
+Netlify 프로젝트 `arkaondrive`의 게시 디렉터리는 `site`입니다. `netlify.toml`에 같은 설정이 있습니다. APK를 올릴 때는 `site/releases/`에 파일을 두고 `site/version.json`의 `versionCode`, `apkUrl`, `apkReady`를 갱신합니다.
+
+## 아직 기기에서 볼 항목
+
+1. APK 빌드와 실행
+2. 한국어 음성 인식
+3. 저장 목적지와 T맵 검색 결과의 음성 확인
+4. T맵 앱 실행과 좌표 경로가 실제 목적지와 일치하는지
+5. 차량 블루투스와 호출어의 마이크 수명

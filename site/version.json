@@ -1,0 +1,12 @@
+{
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "apkReady": false,
+  "apkUrl": "https://arkaondrive.netlify.app/releases/arkaon-drive-0.1.0.apk",
+  "sha256": "",
+  "notes": "실기기 검증 전입니다. 디버그 APK와 SHA-256은 GitHub Actions 산출물로 남기고, 정식 파일은 이 페이지에 올리지 않습니다.",
+  "distribution": "held",
+  "holdReason": "실기기 검증 전이라 정식 APK 배포와 main 병합은 보류합니다.",
+  "minSdk": 26,
+  "publishedAt": "2026-12-01"
+}

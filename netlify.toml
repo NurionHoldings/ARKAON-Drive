@@ -1,0 +1,13 @@
+[build]
+  publish = "site"
+  command = ""
+
+[[headers]]
+  for = "/releases/*.apk"
+  [headers.values]
+    Content-Type = "application/vnd.android.package-archive"
+
+[[headers]]
+  for = "/version.json"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ARKAON DRIVE</string>
+    <string name="wake_channel">호출어</string>
+    <string name="wake_channel_desc">호출어가 켜져 있는 동안 표시됩니다.</string>
+</resources>
