@@ -3,6 +3,9 @@ package kr.nurion.arkaon.drive.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -16,6 +19,17 @@ fun LiveSettingsCard() {
     val store = remember(context) { LivePreferences(context) }
     var country by remember { mutableStateOf(store.country()) }
     var settings by remember { mutableStateOf(store.load(country)) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner, store) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                country = store.country()
+                settings = store.load(country)
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     var expanded by remember { mutableStateOf(false) }
     val countries = remember { Locale.getISOCountries().sortedBy { Locale("", it).getDisplayCountry(Locale.KOREAN) } }
     fun update(value: LiveSettings) { settings = value; store.save(country, value) }
