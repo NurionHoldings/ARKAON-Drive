@@ -1,6 +1,10 @@
 package kr.nurion.arkaon.drive.ui
 
 import android.content.Intent
+import android.content.Context
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -16,6 +20,16 @@ fun MapSelectorCard(country: String) {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(MapMode.WALK) }
     var error by remember { mutableStateOf("") }
+    val prefs = remember(context) { context.getSharedPreferences("arkaon_map_preferences", Context.MODE_PRIVATE) }
+    val key = "$country." + mode.name
+    var preferred by remember(key) { mutableStateOf(prefs.getString(key, null)) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) refresh++ }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ARKAON MAP SELECTOR", color = MaterialTheme.colorScheme.primary)
@@ -27,15 +41,27 @@ fun MapSelectorCard(country: String) {
                     })
                 }
             }
-            val candidates = MapCatalog.candidates(country, mode)
+            val candidates = MapCatalog.candidates(country, mode).sortedByDescending { it.name == preferred }
             if (candidates.isEmpty()) Text("검토된 후보가 없습니다.")
             candidates.forEach { candidate ->
+                val launch = remember(candidate, refresh) { candidate.packageName?.let { context.packageManager.getLaunchIntentForPackage(it) } }
                 Text(candidate.name, style = MaterialTheme.typography.titleMedium)
+                Text(if (launch != null) "설치 및 실행 가능" else if (candidate.packageName == null) "설치 상태 미확인" else "실행 가능한 앱 미확인")
+                TextButton(onClick = {
+                    preferred = candidate.name
+                    prefs.edit().putString(key, candidate.name).apply()
+                }) { Text(if (preferred == candidate.name) "선호 지도로 저장됨" else "선호 지도 저장") }
+                if (launch != null) {
+                    OutlinedButton(onClick = {
+                        error = if (runCatching { context.startActivity(launch) }.isSuccess) "" else "지도 앱을 열 수 없습니다."
+                    }) { Text("지도 앱 실행") }
+                } else {
                 Text("추천 후보 · 실제 현지 성능 및 통역 연동 검증 전")
                 OutlinedButton(onClick = {
                     val url = candidate.packageName?.let { "https://play.google.com/store/apps/details?id=" + it } ?: candidate.officialSite
                     error = if (runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess) "" else "설치 안내 페이지를 열 수 없습니다."
                 }) { Text(if (candidate.packageName == null) "공식 사이트 확인" else "Google Play 설치 페이지") }
+                }
             }
             Text("설치 전 개발사와 지역 지원 여부를 확인하세요. 설치 후 위치 권한, 언어, 목적지 검색을 확인하세요. 아르카온 실시간 통역은 별도 검증이 필요합니다.")
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
