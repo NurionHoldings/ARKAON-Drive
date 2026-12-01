@@ -29,6 +29,7 @@ import kr.nurion.arkaon.drive.logic.DriveCommands
 import kr.nurion.arkaon.drive.logic.EdcGate
 import kr.nurion.arkaon.drive.logic.HandoffStage
 import kr.nurion.arkaon.drive.logic.NameSearchStage
+import kr.nurion.arkaon.drive.logic.StartGuidancePolicy
 import kr.nurion.arkaon.drive.logic.PlaceCandidate
 import kr.nurion.arkaon.drive.logic.PlaceRole
 import kr.nurion.arkaon.drive.logic.SavedDestination
@@ -387,6 +388,7 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
             tell(it)
             return
         }
+        if (refuseUnverifiedStart(text)) return
         when (val command = DriveCommands.parse(text, settings.wakePhrase)) {
             DriveCommand.Wake -> listenFor("명령을 말씀해 주세요.")
             DriveCommand.GoHome -> guideRegistered(PlaceRole.HOME, "등록된 집이 없습니다.")
@@ -553,8 +555,22 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
         voice.speakThenListen("$spoken 번호, 출발, 다른 곳, 다시 검색, 취소라고 말씀해 주세요.", carAudio(), ::onAnswer, ::fail)
     }
 
+    private fun refuseUnverifiedStart(text: String): Boolean {
+        if (!StartGuidancePolicy.isCommand(text)) return false
+        val selected = StartGuidancePolicy.select(
+            AppLinks.TMAP_PACKAGE,
+            confirmedDestination = false,
+            freshRequest = false,
+            buttons = emptyList()
+        )
+        if (selected != null) return false
+        tell("안내 시작 버튼을 확인하지 못해 길안내를 시작하지 않습니다.")
+        return true
+    }
+
     private fun onAnswer(text: String) {
         _ui.update { it.copy(transcript = text) }
+        if (refuseUnverifiedStart(text)) return
         when (val command = VoiceIntent.parse(text)) {
             ConfirmWord.Confirm -> confirm()
             ConfirmWord.Depart -> if (DeparturePolicy.mayRequestGuidance(coordinatesReady(), command)) handOff() else refuseUnconfirmed()

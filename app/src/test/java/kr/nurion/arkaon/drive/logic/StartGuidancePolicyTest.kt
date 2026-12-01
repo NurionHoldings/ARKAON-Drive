@@ -12,4 +12,5 @@ class StartGuidancePolicyTest {
     @Test fun stale() { assertNull(select(listOf(button), fresh = false)) }
     @Test fun disabled() { assertNull(select(listOf(button.copy(enabled = false)))) }
     @Test fun command() { assertTrue(StartGuidancePolicy.isCommand("안내해")); assertFalse(StartGuidancePolicy.isCommand("안내해 주세요 식당")) }
+    @Test fun noTree() { assertNull(select(emptyList(), confirmed = false, fresh = false)) }
 }
