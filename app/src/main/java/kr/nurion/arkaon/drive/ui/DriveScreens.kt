@@ -248,6 +248,7 @@ private fun SettingsPage(
     var wake by rememberSaveable { mutableStateOf(state.wakeEnabled) }
     var carOnly by rememberSaveable { mutableStateOf(state.wakeOnlyInCar) }
     var history by rememberSaveable { mutableStateOf(state.historyConsent) }
+    LiveSettingsCard()
     Text("T맵 앱 키는 이 기기에만 저장됩니다. 저장소에는 올리지 마세요.")
     OutlinedTextField(
         key,
