@@ -88,7 +88,7 @@ class WakeWordService : Service() {
                 paused = true
                 main.removeCallbacks(retry)
                 stopRecognizer()
-                notify("안내 중에는 호출어를 잠시 멈춥니다.")
+                notify("아르카온 음성 대화 중에는 호출어를 잠시 멈춥니다.")
             }
             AppLinks.ACTION_RESUME -> {
                 paused = false
@@ -168,17 +168,18 @@ class WakeWordService : Service() {
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
                     .orEmpty()
-                consume(text, phrase)
+                // Wait for the final transcript so a destination is not truncated.
             }
 
             override fun onResults(results: Bundle?) {
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                if (recognizer !== next || paused) return
                 consume(text, phrase)
-                restart()
+                if (!heard) restart()
             }
 
             override fun onError(error: Int) {
-                restart()
+                if (recognizer === next && !paused) restart()
             }
         })
         next.startListening(
@@ -215,6 +216,9 @@ class WakeWordService : Service() {
         notify("호출어를 들었습니다. 알림을 눌러 안내를 시작하세요.", pending)
         runCatching { startActivity(launch) }
         stopRecognizer()
+        // Recover standby if Android blocks background activity launch.
+        main.removeCallbacks(retry)
+        main.postDelayed(retry, 12000)
     }
 
     private fun restart() {
@@ -225,9 +229,10 @@ class WakeWordService : Service() {
     }
 
     private fun stopRecognizer() {
-        recognizer?.cancel()
-        recognizer?.destroy()
+        val old = recognizer
         recognizer = null
+        old?.cancel()
+        old?.destroy()
     }
 
     private fun startInForeground(text: String) {
