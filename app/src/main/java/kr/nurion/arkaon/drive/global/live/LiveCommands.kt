@@ -15,7 +15,7 @@ object LiveCommands {
             "통역 빠르게 말해줘" -> current.copy(speed = (current.speed + 0.1f).coerceIn(0.7f,1.5f))
             "통역 간단히 말해줘" -> current.copy(detail = Detail.SHORT)
             "통역 자세히 말해줘" -> current.copy(detail = Detail.STANDARD)
-            "통역 기본 설정" -> LiveSettings()
+            "통역 기본 설정" -> LiveSettings(language = current.language)
             else -> null
         }
     }
