@@ -31,6 +31,7 @@ fun LiveSettingsCard() {
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
     var expanded by remember { mutableStateOf(false) }
+    var languageExpanded by remember { mutableStateOf(false) }
     val countries = remember { Locale.getISOCountries().sortedBy { Locale("", it).getDisplayCountry(Locale.KOREAN) } }
     fun update(value: LiveSettings) { settings = value; store.save(country, value) }
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -47,14 +48,29 @@ fun LiveSettingsCard() {
                     }
                 }
             }
+            Text("사용자 안내 언어")
+            Box {
+                OutlinedButton(onClick = { languageExpanded = true }) {
+                    Text(Locale.forLanguageTag(settings.language).getDisplayName(Locale.KOREAN))
+                }
+                DropdownMenu(expanded = languageExpanded, onDismissRequest = { languageExpanded = false }) {
+                    GuidanceLanguage.supported().forEach { language ->
+                        DropdownMenuItem(text = { Text(Locale.forLanguageTag(language).getDisplayName(Locale.KOREAN)) }, onClick = {
+                            store.selectLanguage(language)
+                            settings = store.load(country)
+                            languageExpanded = false
+                        })
+                    }
+                }
+            }
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("한국어 추가 안내", modifier = Modifier.weight(1f))
+                Text("사용자 언어 추가 안내", modifier = Modifier.weight(1f))
                 Switch(checked = settings.mode == LiveMode.DUAL, onCheckedChange = {
                     update(settings.copy(mode = if (it) LiveMode.DUAL else LiveMode.LOCAL_ONLY))
                 })
             }
             val enabled = settings.mode == LiveMode.DUAL
-            Text(if (enabled) "현지어 + 한국어 (연동 후 적용)" else "현지어만 안내")
+            Text(if (enabled) "현지어 + 사용자 언어 (연동 후 적용)" else "현지어만 안내")
             Text("아르카온 음량 ${(settings.volume * 100).roundToInt()}%")
             Slider(value = settings.volume, onValueChange = { update(settings.copy(volume = it)) }, enabled = enabled)
             Text("말하기 속도 ${(settings.speed * 100).roundToInt()}%")
@@ -66,7 +82,7 @@ fun LiveSettingsCard() {
                 Spacer(Modifier.width(8.dp))
                 FilterChip(selected = settings.detail == Detail.STANDARD, onClick = { update(settings.copy(detail = Detail.STANDARD)) }, label = { Text("표준") }, enabled = enabled)
             }
-            TextButton(onClick = { update(LiveSettings()) }) { Text("이 국가 기본 설정 복원") }
+            TextButton(onClick = { update(LiveSettings(language = settings.language)) }) { Text("이 국가 기본 설정 복원") }
             Text("현지 앱 음량과 안내는 변경하지 않습니다. 현재 설정은 저장만 하며 실제 통역 세션 연결 전입니다.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
