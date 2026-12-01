@@ -14,7 +14,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun LiveSettingsCard() {
+fun LiveSettingsCard(onChanged: (LiveSettings) -> Unit = {}) {
     val context = LocalContext.current
     val store = remember(context) { LivePreferences(context) }
     var country by remember { mutableStateOf(store.country()) }
@@ -33,17 +33,21 @@ fun LiveSettingsCard() {
     var expanded by remember { mutableStateOf(false) }
     var languageExpanded by remember { mutableStateOf(false) }
     val countries = remember { Locale.getISOCountries().sortedBy { Locale("", it).getDisplayCountry(Locale.KOREAN) } }
-    fun update(value: LiveSettings) { settings = value; store.save(country, value) }
+    fun update(value: LiveSettings) {
+        settings = value
+        store.save(country, value)
+        onChanged(value)
+    }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ARKAON LIVE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
-            Text("설정 저장 가능 · 실시간 내비 연동 준비 중")
+            Text("세션 연결됨 · 공식 안내 데이터 수신 전")
             Box {
                 OutlinedButton(onClick = { expanded = true }) { Text(Locale("", country).getDisplayCountry(Locale.KOREAN)) }
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                     countries.forEach { code ->
                         DropdownMenuItem(text = { Text(Locale("", code).getDisplayCountry(Locale.KOREAN)) }, onClick = {
-                            store.select(code); country = code; settings = store.load(code); expanded = false
+                            store.select(code); country = code; settings = store.load(code); onChanged(settings); expanded = false
                         })
                     }
                 }
@@ -58,6 +62,7 @@ fun LiveSettingsCard() {
                         DropdownMenuItem(text = { Text(Locale.forLanguageTag(language).getDisplayName(Locale.KOREAN)) }, onClick = {
                             store.selectLanguage(language)
                             settings = store.load(country)
+                            onChanged(settings)
                             languageExpanded = false
                         })
                     }
@@ -83,7 +88,7 @@ fun LiveSettingsCard() {
                 FilterChip(selected = settings.detail == Detail.STANDARD, onClick = { update(settings.copy(detail = Detail.STANDARD)) }, label = { Text("표준") }, enabled = enabled)
             }
             TextButton(onClick = { update(LiveSettings(language = settings.language)) }) { Text("이 국가 기본 설정 복원") }
-            Text("현지 앱 음량과 안내는 변경하지 않습니다. 현재 설정은 저장만 하며 실제 통역 세션 연결 전입니다.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("끄면 대기 문장과 아르카온 음성만 취소합니다. 현지 내비게이션 안내는 바꾸지 않으며, 안내 데이터가 오기 전에는 추가 음성이 나오지 않습니다.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     MapSelectorCard(country)

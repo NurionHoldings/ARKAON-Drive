@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -157,6 +158,7 @@ private fun HomePage(
     if (!state.tmapInstalled) {
         TextButton(onClick = model::openTmapStore) { Text("T맵 설치") }
     }
+    TravelAssistCard()
     UpdateCard(state, model)
 }
 
@@ -248,7 +250,7 @@ private fun SettingsPage(
     var wake by rememberSaveable { mutableStateOf(state.wakeEnabled) }
     var carOnly by rememberSaveable { mutableStateOf(state.wakeOnlyInCar) }
     var history by rememberSaveable { mutableStateOf(state.historyConsent) }
-    LiveSettingsCard()
+    LiveSettingsCard(model::applyLiveSettings)
     Text("T맵 앱 키는 이 기기에만 저장됩니다. 저장소에는 올리지 마세요.")
     OutlinedTextField(
         key,
@@ -390,8 +392,16 @@ private fun Shortcut(mark: String, label: String, onClick: () -> Unit, modifier:
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        HorizonMark(mark)
-        Text(label, textAlign = TextAlign.Center, maxLines = 2, softWrap = true, fontWeight = FontWeight.SemiBold)
+        HorizonMark(mark, Modifier.align(Alignment.CenterHorizontally))
+        Text(
+            label,
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            softWrap = true,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 
@@ -411,10 +421,11 @@ private fun ServiceCard(mark: String, title: String, body: String, modifier: Mod
 }
 
 @Composable
-private fun HorizonMark(kind: String) {
-    Canvas(Modifier.size(28.dp)) {
+private fun HorizonMark(kind: String, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(28.dp)) {
         val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        scale(size.width / 24f, size.height / 24f) {
+        val fitted = size.minDimension / 24f
+        scale(fitted, fitted, pivot = Offset.Zero) {
             drawPath(markPath(kind), color = Color(0xFF9BE6D4), style = stroke)
         }
     }

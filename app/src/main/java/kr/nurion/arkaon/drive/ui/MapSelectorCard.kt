@@ -46,7 +46,13 @@ fun MapSelectorCard(country: String) {
             candidates.forEach { candidate ->
                 val launch = remember(candidate, refresh) { candidate.packageName?.let { context.packageManager.getLaunchIntentForPackage(it) } }
                 Text(candidate.name, style = MaterialTheme.typography.titleMedium)
-                Text(if (launch != null) "설치 및 실행 가능" else if (candidate.packageName == null) "설치 상태 미확인" else "실행 가능한 앱 미확인")
+                Text(
+                    "추천 후보 · " + when {
+                        candidate.packageName == null -> "설치 상태 미확인"
+                        launch != null -> "설치됨"
+                        else -> "설치되지 않음"
+                    } + " · 통역 연동 검증 전"
+                )
                 TextButton(onClick = {
                     preferred = candidate.name
                     prefs.edit().putString(key, candidate.name).apply()
@@ -56,7 +62,6 @@ fun MapSelectorCard(country: String) {
                         error = if (runCatching { context.startActivity(launch) }.isSuccess) "" else "지도 앱을 열 수 없습니다."
                     }) { Text("지도 앱 실행") }
                 } else {
-                Text("추천 후보 · 실제 현지 성능 및 통역 연동 검증 전")
                 OutlinedButton(onClick = {
                     val url = candidate.packageName?.let { "https://play.google.com/store/apps/details?id=" + it } ?: candidate.officialSite
                     error = if (runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess) "" else "설치 안내 페이지를 열 수 없습니다."

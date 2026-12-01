@@ -36,6 +36,8 @@ import kr.nurion.arkaon.drive.logic.TripEvents
 import kr.nurion.arkaon.drive.logic.VisitRecall
 import kr.nurion.arkaon.drive.logic.VoiceIntent
 import kr.nurion.arkaon.drive.logic.toCandidate
+import kr.nurion.arkaon.drive.global.live.LiveBridge
+import kr.nurion.arkaon.drive.global.live.LiveSettings
 import kr.nurion.arkaon.drive.location.CurrentFix
 import kr.nurion.arkaon.drive.tmap.TmapNavigator
 import kr.nurion.arkaon.drive.tmap.TmapOilSearch
@@ -88,6 +90,7 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
     private val settings = AppSettings(app)
     private val store = DestinationStore(app)
     private val voice = VoiceIO(app)
+    private val live = LiveBridge(app)
     private val bluetooth = CarBluetoothMonitor(app)
     private val fix = CurrentFix(app)
     private val _ui = MutableStateFlow(DriveUiState())
@@ -355,7 +358,12 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
         return needed.toTypedArray()
     }
 
+    fun applyLiveSettings(value: LiveSettings) {
+        live.apply(value)
+    }
+
     override fun onCleared() {
+        live.shutdown()
         voice.shutdown()
         bluetooth.stop()
         super.onCleared()
@@ -375,13 +383,8 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun handleCommand(text: String) {
         _ui.update { it.copy(transcript = text) }
-        val livePrefs = kr.nurion.arkaon.drive.global.live.LivePreferences(getApplication<Application>())
-        val country = livePrefs.country()
-        val current = livePrefs.load(country)
-        val live = kr.nurion.arkaon.drive.global.live.LiveCommands.apply(text, current)
-        if (live != null) {
-            livePrefs.save(country, live)
-            tell("선택한 국가의 통역 설정을 저장했습니다. 실시간 내비 통역 연결은 아직 준비 중입니다.")
+        live.command(text)?.let {
+            tell(it)
             return
         }
         when (val command = DriveCommands.parse(text, settings.wakePhrase)) {
