@@ -50,7 +50,7 @@ fun MapSelectorCard(country: String) {
                     "추천 후보 · " + when {
                         candidate.packageName == null -> "설치 상태 미확인"
                         launch != null -> "설치됨"
-                        else -> "설치되지 않음"
+                        else -> "설치 또는 실행 상태 미확인"
                     } + " · 통역 연동 검증 전"
                 )
                 TextButton(onClick = {
