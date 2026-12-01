@@ -56,4 +56,5 @@ fun LiveSettingsCard() {
             Text("현지 앱 음량과 안내는 변경하지 않습니다. 현재 설정은 저장만 하며 실제 통역 세션 연결 전입니다.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+    MapSelectorCard(country)
 }
