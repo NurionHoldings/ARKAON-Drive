@@ -12,7 +12,8 @@ class AndroidLiveSpeech(private val tts: TextToSpeech) : LiveSpeechOutput {
     override fun stop() { tts.stop() }
     override fun speak(plan: SpeechPlan) {
         if (SystemClock.elapsedRealtime() >= plan.expiresAtMs || plan.volume <= 0f) return
-        if (tts.setLanguage(Locale.KOREAN) < TextToSpeech.LANG_AVAILABLE) return
+        if (plan.language !in GuidanceLanguage.supported()) return
+        if (tts.setLanguage(Locale.forLanguageTag(plan.language)) < TextToSpeech.LANG_AVAILABLE) return
         if (tts.setSpeechRate(plan.speed) != TextToSpeech.SUCCESS) return
         val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, plan.volume) }
         tts.speak(plan.text, TextToSpeech.QUEUE_FLUSH, params, UUID.randomUUID().toString())
