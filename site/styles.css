@@ -1,15 +1,16 @@
 :root {
-  --bg: #14160f;
-  --bg-raise: #1c2116;
-  --paper: #f3ecdf;
-  --muted: #c9c0ae;
-  --amber: #e6a23c;
-  --olive: #b7d37a;
-  --line: rgba(243, 236, 223, 0.16);
+  --bg: #081921;
+  --bg-raise: #15343b;
+  --paper: #f3f8f6;
+  --muted: #a8c9cb;
+  --amber: #8cf1d7;
+  --olive: #8cf1d7;
+  --ink: #082f35;
+  --line: #2b494e;
   --danger: #ff8a62;
-  --serif: "Fraunces", "Times New Roman", serif;
-  --sans: "Pretendard", "Malgun Gothic", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --serif: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --sans: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mono: ui-monospace, "IBM Plex Mono", monospace;
   color-scheme: dark;
 }
 
@@ -19,10 +20,7 @@ html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
-  background:
-    radial-gradient(900px 480px at 90% -10%, rgba(230, 162, 60, 0.16), transparent 60%),
-    radial-gradient(700px 420px at -10% 20%, rgba(183, 211, 122, 0.08), transparent 55%),
-    var(--bg);
+  background: var(--bg);
   color: var(--paper);
   font-family: var(--sans);
   font-size: 17px;
@@ -116,7 +114,7 @@ h1 {
   appearance: none;
   border: 1px solid transparent;
   background: var(--amber);
-  color: #231802;
+  color: var(--ink);
   text-decoration: none;
   padding: 12px 18px;
   font: inherit;
@@ -231,7 +229,7 @@ h2 {
 .release {
   border: 1px solid var(--line);
   padding: 22px;
-  background: #191c14;
+  background: var(--bg-raise);
 }
 
 .release dl { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; margin: 0; }
@@ -241,7 +239,7 @@ h2 {
 .ready {
   display: inline-block;
   margin-bottom: 14px;
-  color: #231802;
+  color: var(--ink);
   background: var(--olive);
   padding: 4px 8px;
   font-family: var(--mono);
@@ -272,10 +270,115 @@ footer {
 .page-narrow { width: min(760px, calc(100% - 40px)); margin: 0 auto; padding-bottom: 60px; }
 .page-narrow h1 { font-size: clamp(36px, 5vw, 60px); }
 
+.horizon {
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+}
+
+.horizon .voice-demo {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.tag {
+  color: var(--amber);
+  font-size: 12px;
+  letter-spacing: 0.15em;
+}
+
+.voice-demo {
+  text-align: center;
+}
+
+.orb {
+  width: min(240px, 100%);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, #54d7b733, transparent 70%);
+  position: relative;
+}
+
+.orb::before,
+.orb::after {
+  content: "";
+  position: absolute;
+  border: 1px solid #7cdecf44;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.orb::before { inset: 15px; }
+.orb::after { inset: 35px; }
+
+.core {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 1px solid #b6ffee;
+  background: radial-gradient(circle at 35% 25%, #d0ffef, #6ce8c4 45%, #146f71);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 38px #6ce8c455;
+  font-weight: 650;
+}
+
+.wave {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  gap: 5px;
+  height: 35px;
+  margin: 12px 0;
+}
+
+.wave i {
+  width: 3px;
+  border-radius: 4px;
+  background: #7addc6;
+  display: block;
+}
+
+.shortcuts, .services {
+  display: flex;
+  gap: 12px;
+}
+
+.shortcuts {
+  border-top: 1px solid var(--line);
+  padding: 20px 0;
+}
+
+.shortcuts a {
+  flex: 1;
+  min-height: 48px;
+  text-align: center;
+  text-decoration: none;
+  padding-top: 8px;
+}
+
+.services article {
+  flex: 1;
+  background: var(--bg-raise);
+  padding: 18px;
+  border-radius: 14px;
+}
+
+.services small, .voice-demo small { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wave i { transform: none; }
+}
+
 @media (max-width: 860px) {
-  .hero, .goals, .steps, .download-grid, .safety-grid { grid-template-columns: 1fr; }
+  .hero, .horizon, .goals, .steps, .download-grid, .safety-grid { grid-template-columns: 1fr; }
+  .horizon .voice-demo { grid-column: auto; grid-row: auto; }
   .goal:nth-child(even) { padding-left: 0; border-left: 0; }
   .goal:nth-child(odd) { padding-right: 0; }
   .nav { align-items: flex-start; flex-direction: column; }
+  .shortcuts, .services { flex-direction: column; }
   footer { flex-direction: column; }
 }

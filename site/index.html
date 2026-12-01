@@ -6,8 +6,6 @@
   <title>ARKAON DRIVE — 말로 확인하고 T맵으로 안내</title>
   <meta name="description" content="ARKAON DRIVE 공식 홈페이지. 한국어 음성으로 목적지를 확인하고, 확인된 좌표만 설치된 T맵 길안내로 넘깁니다.">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -24,28 +22,37 @@
   </header>
 
   <main>
-    <div class="wrap hero">
-      <div>
-        <p class="eyebrow">Official site · Nurion Holdings</p>
-        <h1>말로 확인하고<br>T맵으로 출발합니다.</h1>
-        <p class="lede">차 안에서 한국어로 목적지를 말하면, 저장한 장소와 T맵 검색 결과를 소리 내어 읽어 줍니다. 안내를 승인한 뒤에만 설치된 T맵을 엽니다.</p>
+    <div class="wrap hero horizon">
+      <section class="intro">
+        <span class="tag">INTELLIGENT MOBILITY</span>
+        <h1>어디로 떠나시나요?</h1>
+        <p class="lede">당신의 목소리가 길의 시작입니다. 차 안에서 한국어로 목적지를 말하면, 확인된 좌표만 설치된 T맵으로 넘깁니다.</p>
         <div class="actions">
           <a class="button" href="#download">APK 상태 보기</a>
-          <a class="button ghost" href="#flow">동작 방식</a>
+          <a class="button ghost" href="#commands">음성 명령</a>
         </div>
-        <p class="flag">1차 개발 버전 · 실기기 검증 전</p>
-      </div>
-      <aside class="side-card">
-        <p class="eyebrow">이번 버전이 하는 일</p>
-        <ol>
-          <li>T맵 설치 여부를 확인합니다.</li>
-          <li>한국어 음성으로 목적지를 찾습니다.</li>
-          <li>이름과 주소를 읽고 확인을 받습니다.</li>
-          <li>확인된 좌표로 T맵 길안내를 엽니다.</li>
-          <li>이 페이지의 버전 파일로 업데이트를 확인합니다.</li>
-          <li>차량 블루투스와 호출어는 사용자가 켠 뒤에 동작합니다.</li>
-        </ol>
-      </aside>
+      </section>
+      <section class="voice-demo" aria-label="음성 명령 소개">
+        <div class="orb" aria-hidden="true"><div class="core">말하기</div></div>
+        <div class="wave" aria-hidden="true">
+          <i style="height:8px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:22px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:19px"></i><i style="height:9px"></i>
+        </div>
+        <h2>음성 명령 시작</h2>
+        <p>“아르카온, 회사로 가자”</p>
+        <small>웹 화면은 기능 소개용입니다. 마이크를 사용하지 않습니다.</small>
+      </section>
+      <section>
+        <div class="shortcuts">
+          <a href="#commands">우리 집</a>
+          <a href="#commands">회사</a>
+          <a href="#commands">최근 목적지</a>
+        </div>
+        <div class="services">
+          <article><strong>주유소</strong><br><small>주변 시설 검색</small></article>
+          <article><strong>주차장</strong><br><small>주변 시설 검색</small></article>
+        </div>
+        <p class="flag">정식 APK 배포 보류 · 이 웹 화면은 길안내를 실행하지 않습니다.</p>
+      </section>
     </div>
 
     <section class="wrap" id="goals">

@@ -1,13 +1,28 @@
 package kr.nurion.arkaon.drive.ui
 
+import android.provider.Settings
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -22,11 +37,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kr.nurion.arkaon.drive.DriveUiState
@@ -52,7 +77,7 @@ fun DriveApp(
         Text("ARKAON DRIVE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text(
             when (state.page) {
-                Page.Home -> "말로 확인하고 T맵으로 출발"
+                Page.Home -> "어디로 떠나시나요?"
                 Page.Voice -> "목적지 확인"
                 Page.Places -> "저장한 목적지"
                 Page.Settings -> "연결 설정"
@@ -77,40 +102,31 @@ private fun HomePage(
 ) {
     val home = state.places.lastOrNull { it.role == kr.nurion.arkaon.drive.logic.PlaceRole.HOME }
     val work = state.places.lastOrNull { it.role == kr.nurion.arkaon.drive.logic.PlaceRole.WORK }
-    Text(
-        if (state.tmapInstalled) "T맵 연결됨 ${state.tmapVersion}" else "T맵 없음",
-        color = if (state.tmapInstalled) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.titleMedium
-    )
     val around: (() -> Unit) -> Unit = { action ->
         if (state.appKeySet) onNeedPermissions(false, true, action) else action()
     }
-    Text("무엇을 도와드릴까요?", style = MaterialTheme.typography.headlineSmall)
-    Text("“아르카온, 회사로 가자”", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Button(
-        onClick = { onNeedPermissions(false, false) { model.beginVoice() } },
-        modifier = Modifier.fillMaxWidth().height(64.dp)
-    ) { Text("음성으로 말하기") }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Button(onClick = model::guideHome, modifier = Modifier.weight(1f).height(72.dp)) {
-            Text(home?.name ?: "우리 집")
-        }
-        Button(onClick = model::guideWork, modifier = Modifier.weight(1f).height(72.dp)) {
-            Text(work?.name ?: "회사")
-        }
+    Text("당신의 목소리가 길의 시작입니다.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    VoiceOrb(listening = false, label = "음성으로 말하기") {
+        onNeedPermissions(false, false) { model.beginVoice() }
     }
-    Button(onClick = model::guideRecent, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("최근 목적지") }
+    Text("“아르카온, 회사로 가자”", color = MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(
-            onClick = { around { model.nearbyGas() } },
-            modifier = Modifier.weight(1f).height(64.dp)
-        ) { Text("주변 주유소") }
-        OutlinedButton(
-            onClick = { around { model.nearbyParking() } },
-            modifier = Modifier.weight(1f).height(64.dp)
-        ) { Text("주변 주차장") }
+        Shortcut(home?.name ?: "우리 집", model::guideHome, Modifier.weight(1f))
+        Shortcut(work?.name ?: "회사", model::guideWork, Modifier.weight(1f))
+        Shortcut("최근 목적지", model::guideRecent, Modifier.weight(1f))
     }
-    TextButton(onClick = { around { model.cheapestGas() } }) { Text("가장 저렴한 주유소") }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        ServiceCard("주유소", "주변 시설 검색", Modifier.weight(1f)) { around { model.nearbyGas() } }
+        ServiceCard("주차장", "주변 시설 검색", Modifier.weight(1f)) { around { model.nearbyParking() } }
+    }
+    TextButton(
+        onClick = { around { model.cheapestGas() } },
+        modifier = Modifier.heightIn(min = 48.dp)
+    ) { Text("가장 저렴한 주유소") }
+    StatusCard(
+        "T맵",
+        if (state.tmapInstalled) "연결됨 ${state.tmapVersion}" else "설치되어 있지 않습니다."
+    )
     StatusCard(
         "차량 블루투스",
         when {
@@ -122,7 +138,9 @@ private fun HomePage(
     )
     StatusCard("음성 대기", if (state.wakeEnabled) "“${state.draftPhrase}” 대기 중" else "꺼져 있습니다. 마이크는 해제되어 있습니다.")
     if (state.wakeEnabled) {
-        Button(onClick = model::releaseStandby, modifier = Modifier.fillMaxWidth()) { Text("음성 대기 중단") }
+        Button(onClick = model::releaseStandby, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text("음성 대기 중단")
+        }
     }
     if (state.lastTrial.isNotBlank()) {
         StatusCard("시험 기록", state.lastTrial)
@@ -139,6 +157,15 @@ private fun HomePage(
 
 @Composable
 private fun VoicePage(state: DriveUiState, model: DriveViewModel) {
+    val hearing = state.phase is Phase.Listening ||
+        state.phase is Phase.Confirming ||
+        state.phase is Phase.ConfirmingName
+    VoiceOrb(
+        listening = hearing,
+        label = if (hearing) "음성 인식 중입니다. 누르면 멈춥니다." else "음성으로 말하기"
+    ) {
+        if (hearing) model.cancel() else model.beginVoice()
+    }
     Text(state.status, style = MaterialTheme.typography.titleMedium)
     if (state.transcript.isNotBlank()) {
         Text("들은 말  ${state.transcript}", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -251,6 +278,122 @@ private fun UpdateCard(state: DriveUiState, model: DriveViewModel) {
             is UpdateSnapshot.Available -> TextButton(onClick = model::downloadUpdate) { Text("APK 받기") }
             is UpdateSnapshot.ReadyToInstall -> TextButton(onClick = model::installUpdate) { Text("설치") }
             else -> Unit
+        }
+    }
+}
+
+@Composable
+private fun VoiceOrb(listening: Boolean, label: String, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val reduceMotion = remember(context) {
+        runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }.getOrDefault(false)
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .size(220.dp)
+                .semantics {
+                    contentDescription = label
+                    role = Role.Button
+                }
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier
+                    .size(220.dp)
+                    .background(Brush.radialGradient(listOf(Color(0x3354D7B7), Color.Transparent)), CircleShape)
+            )
+            Box(Modifier.size(176.dp).border(1.dp, Color(0x447CDECF), CircleShape))
+            Box(Modifier.size(132.dp).border(1.dp, Color(0x447CDECF), CircleShape))
+            Box(
+                modifier = Modifier
+                    .size(112.dp)
+                    .clip(CircleShape)
+                    .border(1.dp, Color(0xFFB6FFEE), CircleShape)
+                    .background(Brush.radialGradient(listOf(Color(0xFFD0FFEF), Color(0xFF6CE8C4), Color(0xFF146F71)))),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (listening) "멈추기" else "말하기", color = Color(0xFF082F35), fontWeight = FontWeight.SemiBold)
+            }
+        }
+        if (listening && !reduceMotion) ActiveWave() else StillWave(if (listening) 0.75f else 0.35f)
+    }
+}
+
+@Composable
+private fun ActiveWave() {
+    val bases = listOf(8, 18, 10, 22, 12, 26, 14, 20, 11, 24, 16, 19, 9)
+    val transition = rememberInfiniteTransition(label = "recognition-wave")
+    Row(
+        modifier = Modifier.fillMaxWidth().height(36.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        bases.forEachIndexed { index, base ->
+            val scale by transition.animateFloat(
+                initialValue = 0.45f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(520, delayMillis = index * 30), RepeatMode.Reverse),
+                label = "bar$index"
+            )
+            WaveBar(base * scale)
+        }
+    }
+}
+
+@Composable
+private fun StillWave(scale: Float) {
+    val bases = listOf(8, 18, 10, 22, 12, 26, 14, 20, 11, 24, 16, 19, 9)
+    Row(
+        modifier = Modifier.fillMaxWidth().height(36.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        bases.forEach { base -> WaveBar(base * scale) }
+    }
+}
+
+@Composable
+private fun WaveBar(height: Float) {
+    Box(
+        Modifier
+            .padding(horizontal = 2.dp)
+            .width(3.dp)
+            .height(height.dp)
+            .background(Color(0xFF7ADDC6), RoundedCornerShape(4.dp))
+    )
+}
+
+@Composable
+private fun Shortcut(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        label,
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .semantics {
+                contentDescription = label
+                role = Role.Button
+            }
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp),
+        textAlign = TextAlign.Center,
+        fontWeight = FontWeight.SemiBold
+    )
+}
+
+@Composable
+private fun ServiceCard(title: String, body: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 72.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

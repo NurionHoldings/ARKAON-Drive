@@ -6,17 +6,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val Night = darkColorScheme(
-    primary = Color(0xFFE6A23C),
-    onPrimary = Color(0xFF231802),
-    secondary = Color(0xFFB7D37A),
-    onSecondary = Color(0xFF17200C),
-    background = Color(0xFF14160F),
-    onBackground = Color(0xFFF3ECDF),
-    surface = Color(0xFF1C2116),
-    onSurface = Color(0xFFF3ECDF),
-    onSurfaceVariant = Color(0xFFC9C0AE),
+    primary = Color(0xFF8CF1D7),
+    onPrimary = Color(0xFF082F35),
+    secondary = Color(0xFF17605E),
+    onSecondary = Color(0xFFF3F8F6),
+    background = Color(0xFF081921),
+    onBackground = Color(0xFFF3F8F6),
+    surface = Color(0xFF15343B),
+    onSurface = Color(0xFFF3F8F6),
+    onSurfaceVariant = Color(0xFFA8C9CB),
     error = Color(0xFFFF8A62),
-    outline = Color(0xFF3A4032)
+    outline = Color(0xFF2B494E)
 )
 
 @Composable
