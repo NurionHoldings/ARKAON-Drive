@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +46,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +64,8 @@ import kr.nurion.arkaon.drive.DriveUiState
 import kr.nurion.arkaon.drive.DriveViewModel
 import kr.nurion.arkaon.drive.Page
 import kr.nurion.arkaon.drive.Phase
+import kr.nurion.arkaon.drive.logic.DriveStatus
+import kr.nurion.arkaon.drive.logic.HandoffPolicy
 import kr.nurion.arkaon.drive.logic.PlaceCandidate
 import kr.nurion.arkaon.drive.update.UpdateSnapshot
 
@@ -111,39 +119,34 @@ private fun HomePage(
     }
     Text("“아르카온, 회사로 가자”", color = MaterialTheme.colorScheme.primary)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Shortcut(home?.name ?: "우리 집", model::guideHome, Modifier.weight(1f))
-        Shortcut(work?.name ?: "회사", model::guideWork, Modifier.weight(1f))
-        Shortcut("최근 목적지", model::guideRecent, Modifier.weight(1f))
+        Shortcut("home", home?.name ?: "우리 집", model::guideHome, Modifier.weight(1f))
+        Shortcut("work", work?.name ?: "회사", model::guideWork, Modifier.weight(1f))
+        Shortcut("recent", "최근 목적지", model::guideRecent, Modifier.weight(1f))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        ServiceCard("주유소", "주변 시설 검색", Modifier.weight(1f)) { around { model.nearbyGas() } }
-        ServiceCard("주차장", "주변 시설 검색", Modifier.weight(1f)) { around { model.nearbyParking() } }
+        ServiceCard("gas", "주유소", "주변 시설 검색", Modifier.weight(1f)) { around { model.nearbyGas() } }
+        ServiceCard("parking", "주차장", "주변 시설 검색", Modifier.weight(1f)) { around { model.nearbyParking() } }
     }
     TextButton(
         onClick = { around { model.cheapestGas() } },
         modifier = Modifier.heightIn(min = 48.dp)
     ) { Text("가장 저렴한 주유소") }
-    StatusCard(
-        "T맵",
-        if (state.tmapInstalled) "연결됨 ${state.tmapVersion}" else "설치되어 있지 않습니다."
+    Text(
+        DriveStatus.line(
+            tmapInstalled = state.tmapInstalled,
+            tmapVersion = state.tmapVersion,
+            guidanceVerified = HandoffPolicy.GUIDANCE_STARTED,
+            car = carSummary(state),
+            wakeOn = state.wakeEnabled,
+            wakePhrase = state.draftPhrase.ifBlank { "아르카온" }
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        softWrap = true
     )
-    StatusCard(
-        "차량 블루투스",
-        when {
-            !state.carLink.permissionGranted -> "블루투스 권한이 필요합니다."
-            !state.carLink.radioOn -> "블루투스가 꺼져 있습니다."
-            state.carLink.devices.isEmpty() -> "연결된 차량 오디오가 없습니다."
-            else -> "연결됨  ${state.carLink.devices.joinToString(", ")}"
-        }
-    )
-    StatusCard("음성 대기", if (state.wakeEnabled) "“${state.draftPhrase}” 대기 중" else "꺼져 있습니다. 마이크는 해제되어 있습니다.")
     if (state.wakeEnabled) {
         Button(onClick = model::releaseStandby, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text("음성 대기 중단")
         }
-    }
-    if (state.lastTrial.isNotBlank()) {
-        StatusCard("시험 기록", state.lastTrial)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = { model.open(Page.Places) }) { Text("저장 목적지") }
@@ -157,14 +160,18 @@ private fun HomePage(
 
 @Composable
 private fun VoicePage(state: DriveUiState, model: DriveViewModel) {
-    val hearing = state.phase is Phase.Listening ||
+    val session = state.phase is Phase.Listening ||
         state.phase is Phase.Confirming ||
         state.phase is Phase.ConfirmingName
     VoiceOrb(
-        listening = hearing,
-        label = if (hearing) "음성 인식 중입니다. 누르면 멈춥니다." else "음성으로 말하기"
+        listening = state.recognizing,
+        label = when {
+            state.recognizing -> "음성 인식 중입니다. 누르면 멈춥니다."
+            session -> "음성을 출력 중입니다. 누르면 멈춥니다."
+            else -> "음성으로 말하기"
+        }
     ) {
-        if (hearing) model.cancel() else model.beginVoice()
+        if (session) model.cancel() else model.beginVoice()
     }
     Text(state.status, style = MaterialTheme.typography.titleMedium)
     if (state.transcript.isNotBlank()) {
@@ -368,9 +375,8 @@ private fun WaveBar(height: Float) {
 }
 
 @Composable
-private fun Shortcut(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Text(
-        label,
+private fun Shortcut(mark: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
         modifier = modifier
             .heightIn(min = 48.dp)
             .semantics {
@@ -378,24 +384,76 @@ private fun Shortcut(label: String, onClick: () -> Unit, modifier: Modifier = Mo
                 role = Role.Button
             }
             .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
-        textAlign = TextAlign.Center,
-        fontWeight = FontWeight.SemiBold
-    )
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        HorizonMark(mark)
+        Text(label, textAlign = TextAlign.Center, maxLines = 2, softWrap = true, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable
-private fun ServiceCard(title: String, body: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ServiceCard(mark: String, title: String, body: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = modifier.heightIn(min = 72.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold)
-            Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp)) {
+            HorizonMark(mark)
+            Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
     }
+}
+
+@Composable
+private fun HorizonMark(kind: String) {
+    Canvas(Modifier.size(28.dp)) {
+        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        scale(size.width / 24f, size.height / 24f) {
+            drawPath(markPath(kind), color = Color(0xFF9BE6D4), style = stroke)
+        }
+    }
+}
+
+private fun markPath(kind: String): Path = Path().apply {
+    when (kind) {
+        "home" -> {
+            moveTo(3f, 10f); lineTo(12f, 3f); lineTo(21f, 10f); lineTo(21f, 21f); lineTo(3f, 21f); close()
+            moveTo(9f, 21f); lineTo(9f, 13f); lineTo(15f, 13f); lineTo(15f, 21f)
+        }
+        "work" -> {
+            moveTo(5f, 21f); lineTo(5f, 3f); lineTo(19f, 3f); lineTo(19f, 21f)
+            moveTo(2f, 21f); lineTo(22f, 21f)
+            moveTo(9f, 7f); lineTo(10f, 7f); moveTo(14f, 7f); lineTo(15f, 7f)
+            moveTo(9f, 11f); lineTo(10f, 11f); moveTo(14f, 11f); lineTo(15f, 11f)
+            moveTo(9f, 15f); lineTo(10f, 15f); moveTo(14f, 15f); lineTo(15f, 15f)
+        }
+        "recent" -> {
+            addOval(androidx.compose.ui.geometry.Rect(3f, 3f, 21f, 21f))
+            moveTo(12f, 7f); lineTo(12f, 12f); lineTo(16f, 14f)
+        }
+        "gas" -> {
+            moveTo(4f, 21f); lineTo(4f, 3f); lineTo(14f, 3f); lineTo(14f, 21f)
+            moveTo(4f, 10f); lineTo(14f, 10f)
+            moveTo(14f, 14f); lineTo(17f, 14f); lineTo(17f, 18f)
+            moveTo(17f, 8f); lineTo(14f, 5f)
+            moveTo(2f, 21f); lineTo(16f, 21f)
+        }
+        "parking" -> {
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(3f, 3f, 21f, 21f, 3f, 3f))
+            moveTo(9f, 17f); lineTo(9f, 7f); lineTo(13f, 7f)
+            moveTo(9f, 12f); lineTo(13f, 12f)
+        }
+    }
+}
+
+private fun carSummary(state: DriveUiState): String = when {
+    !state.carLink.permissionGranted -> "블루투스 권한 필요"
+    !state.carLink.radioOn -> "블루투스 꺼짐"
+    state.carLink.devices.isEmpty() -> "차량 오디오 없음"
+    else -> "차량 연결됨"
 }
 
 @Composable

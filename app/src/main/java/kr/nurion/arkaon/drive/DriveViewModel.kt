@@ -80,7 +80,8 @@ data class DriveUiState(
     val wakeEnabled: Boolean = false,
     val wakeOnlyInCar: Boolean = true,
     val historyConsent: Boolean = false,
-    val formError: String = ""
+    val formError: String = "",
+    val recognizing: Boolean = false
 )
 
 class DriveViewModel(app: Application) : AndroidViewModel(app) {
@@ -98,6 +99,9 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
         bluetooth.start()
         viewModelScope.launch {
             bluetooth.link.collect { link -> _ui.update { it.copy(carLink = link) } }
+        }
+        viewModelScope.launch {
+            voice.recognizing.collect { active -> _ui.update { it.copy(recognizing = active) } }
         }
         refresh()
     }

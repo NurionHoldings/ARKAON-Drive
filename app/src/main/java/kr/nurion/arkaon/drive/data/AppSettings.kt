@@ -16,6 +16,7 @@ class AppSettings(context: Context) {
 
     var wakePhrase: String
         get() = prefs.getString(KEY_WAKE, AppLinks.WAKE_DEFAULT).orEmpty().ifBlank { AppLinks.WAKE_DEFAULT }
+            .let { if (it == "아카온") AppLinks.WAKE_DEFAULT else it }
         set(value) = prefs.edit().putString(KEY_WAKE, value.trim()).apply()
 
     var wakeEnabled: Boolean

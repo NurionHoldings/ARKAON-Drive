@@ -352,6 +352,18 @@ footer {
   padding: 20px 0;
 }
 
+.mark {
+  width: 28px;
+  height: 28px;
+  display: block;
+  margin: 0 auto 8px;
+  fill: none;
+  stroke: #9be6d4;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .shortcuts a {
   flex: 1;
   min-height: 48px;

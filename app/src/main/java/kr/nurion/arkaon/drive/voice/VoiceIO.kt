@@ -13,6 +13,8 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kr.nurion.arkaon.drive.bluetooth.CarBluetoothMonitor
 import kr.nurion.arkaon.drive.data.TrialLog
 import java.util.Locale
@@ -26,6 +28,8 @@ class VoiceIO(private val context: Context) : TextToSpeech.OnInitListener {
     private var recognizer: SpeechRecognizer? = null
     private var focusRequest: AudioFocusRequest? = null
     private val pending = ArrayDeque<Pair<String, () -> Unit>>()
+    private val _recognizing = MutableStateFlow(false)
+    val recognizing: StateFlow<Boolean> = _recognizing
 
     override fun onInit(status: Int) {
         ready = status == TextToSpeech.SUCCESS
@@ -115,6 +119,7 @@ class VoiceIO(private val context: Context) : TextToSpeech.OnInitListener {
 
     fun stop() {
         session += 1
+        markRecognizing(false)
         recognizer?.cancel()
         recognizer?.destroy()
         recognizer = null
@@ -137,21 +142,29 @@ class VoiceIO(private val context: Context) : TextToSpeech.OnInitListener {
         val next = SpeechRecognizer.createSpeechRecognizer(context.applicationContext)
         recognizer = next
         next.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) = Unit
+            override fun onReadyForSpeech(params: Bundle?) {
+                if (token == session) markRecognizing(true)
+            }
+
             override fun onBeginningOfSpeech() = Unit
             override fun onRmsChanged(rmsdB: Float) = Unit
             override fun onBufferReceived(buffer: ByteArray?) = Unit
-            override fun onEndOfSpeech() = Unit
+            override fun onEndOfSpeech() {
+                if (token == session) markRecognizing(false)
+            }
+
             override fun onPartialResults(partialResults: Bundle?) = Unit
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
             override fun onResults(results: Bundle?) {
                 if (token != session) return
+                markRecognizing(false)
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 if (text.isBlank()) onError("음성을 알아듣지 못했습니다.") else onResult(text)
             }
 
             override fun onError(error: Int) {
                 if (token != session) return
+                markRecognizing(false)
                 onError(errorText(error))
             }
         })
@@ -164,6 +177,11 @@ class VoiceIO(private val context: Context) : TextToSpeech.OnInitListener {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ko-KR")
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+    }
+
+    private fun markRecognizing(active: Boolean) {
+        if (Looper.myLooper() == Looper.getMainLooper()) _recognizing.value = active
+        else main.post { _recognizing.value = active }
     }
 
     private fun errorText(error: Int): String = when (error) {

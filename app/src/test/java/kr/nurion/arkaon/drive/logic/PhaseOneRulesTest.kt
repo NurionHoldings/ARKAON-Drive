@@ -89,6 +89,18 @@ class PhaseOneRulesTest {
     }
 
     @Test
+    fun installedTmapIsNotGuidance() {
+        val line = DriveStatus.line(true, "11.9.1", false, "차량 오디오 없음", false, "아르카온")
+        assertTrue(line.contains("T맵 설치됨 11.9.1"))
+        assertTrue(line.contains("길안내 미확인"))
+        assertFalse(line.contains("안내 중"))
+        assertEquals(
+            "T맵 안내 중 11.9.1 · 차량 연결됨 · 대기 아르카온",
+            DriveStatus.line(true, "11.9.1", true, "차량 연결됨", true, "아르카온")
+        )
+    }
+
+    @Test
     fun savedPlacesNeedARealNameMatch() {
         val home = sample("집")
         val station = sample("강남역")
