@@ -375,6 +375,15 @@ class DriveViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun handleCommand(text: String) {
         _ui.update { it.copy(transcript = text) }
+        val livePrefs = kr.nurion.arkaon.drive.global.live.LivePreferences(getApplication<Application>())
+        val country = livePrefs.country()
+        val current = livePrefs.load(country)
+        val live = kr.nurion.arkaon.drive.global.live.LiveCommands.apply(text, current)
+        if (live != null) {
+            livePrefs.save(country, live)
+            tell("선택한 국가의 통역 설정을 저장했습니다. 실시간 내비 통역 연결은 아직 준비 중입니다.")
+            return
+        }
         when (val command = DriveCommands.parse(text, settings.wakePhrase)) {
             DriveCommand.Wake -> listenFor("명령을 말씀해 주세요.")
             DriveCommand.GoHome -> guideRegistered(PlaceRole.HOME, "등록된 집이 없습니다.")
