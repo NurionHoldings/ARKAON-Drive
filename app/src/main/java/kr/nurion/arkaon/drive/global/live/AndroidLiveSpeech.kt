@@ -1,0 +1,20 @@
+package kr.nurion.arkaon.drive.global.live
+
+import android.speech.tts.TextToSpeech
+import android.os.Bundle
+import android.os.SystemClock
+import java.util.Locale
+import java.util.UUID
+
+// Owner supplies initialized, dedicated TTS; never pass the shared app speech engine.
+// Owner must obtain audio focus and serialize calls before invoking this adapter.
+class AndroidLiveSpeech(private val tts: TextToSpeech) : LiveSpeechOutput {
+    override fun stop() { tts.stop() }
+    override fun speak(plan: SpeechPlan) {
+        if (SystemClock.elapsedRealtime() >= plan.expiresAtMs || plan.volume <= 0f) return
+        if (tts.setLanguage(Locale.KOREAN) < TextToSpeech.LANG_AVAILABLE) return
+        if (tts.setSpeechRate(plan.speed) != TextToSpeech.SUCCESS) return
+        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, plan.volume) }
+        tts.speak(plan.text, TextToSpeech.QUEUE_FLUSH, params, UUID.randomUUID().toString())
+    }
+}
