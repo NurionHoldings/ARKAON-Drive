@@ -8,10 +8,11 @@ import android.speech.tts.TextToSpeech
 /** App-owned interpreter. It never marks a navigation feed as verified. */
 class LiveBridge(context: Context) : TextToSpeech.OnInitListener {
     private val prefs = LivePreferences(context.applicationContext)
+    private val main = Handler(Looper.getMainLooper())
+    private var closed = false
     private val tts = TextToSpeech(context.applicationContext, this)
     private val speech = ReadySpeech(AndroidLiveSpeech(tts))
     private val session = LiveSession(speech)
-    private val main = Handler(Looper.getMainLooper())
 
     init {
         val settings = runCatching { prefs.load(prefs.country()) }.getOrElse { LiveSettings(mode = LiveMode.LOCAL_ONLY) }
@@ -25,10 +26,10 @@ class LiveBridge(context: Context) : TextToSpeech.OnInitListener {
     }
 
     override fun onInit(status: Int) {
-        speech.ready = status == TextToSpeech.SUCCESS
+        main.post { if (!closed) speech.ready = status == TextToSpeech.SUCCESS }
     }
 
-    fun apply(value: LiveSettings) = onMain { session.configure(value) }
+    fun apply(value: LiveSettings) = onMain { if (!closed) session.configure(value) }
 
     fun command(text: String): String? {
         val country = prefs.country()
@@ -40,8 +41,14 @@ class LiveBridge(context: Context) : TextToSpeech.OnInitListener {
     }
 
     fun shutdown() {
-        onMain { session.cancel() }
-        tts.shutdown()
+        onMain {
+            if (!closed) {
+                closed = true
+                session.disconnect()
+                speech.ready = false
+                tts.shutdown()
+            }
+        }
     }
 
     private fun onMain(block: () -> Unit) {
