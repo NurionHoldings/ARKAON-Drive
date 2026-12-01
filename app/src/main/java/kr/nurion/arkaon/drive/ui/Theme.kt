@@ -1,8 +1,10 @@
 package kr.nurion.arkaon.drive.ui
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 private val Night = darkColorScheme(
@@ -21,5 +23,7 @@ private val Night = darkColorScheme(
 
 @Composable
 fun ArkaonTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Night, content = content)
+    MaterialTheme(colorScheme = Night) {
+        CompositionLocalProvider(LocalContentColor provides Night.onBackground, content = content)
+    }
 }

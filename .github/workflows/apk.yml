@@ -3,6 +3,11 @@ name: APK build
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      signed_candidate:
+        description: 'Explicitly request a signed candidate (not publication)'
+        type: boolean
+        default: false
 
 jobs:
   debug:
@@ -26,7 +31,8 @@ jobs:
             app/build/outputs/apk/debug/apk-sha256.txt
 
   signed-release:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.signed_candidate == true
+    needs: debug
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,21 +47,29 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          trap 'rm -f release.keystore keystore.properties' EXIT
           echo "실기기 검증 전이라 main 병합과 Netlify 정식 배포는 하지 않습니다."
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
             echo "서명 비밀키가 없어 정식 APK는 만들지 않습니다."
-            exit 0
+            exit 1
           fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
           printf 'storeFile=release.keystore\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > keystore.properties
           chmod +x gradlew && ./gradlew assembleRelease
-          sha256sum app/build/outputs/apk/release/*.apk | tee apk-sha256.txt
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee signing-verification.txt
+          sha256sum "$APK" | tee apk-sha256.txt
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: arkaon-drive-signed
           path: |
-            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/release/app-release.apk
             apk-sha256.txt
-          if-no-files-found: ignore
+            signing-verification.txt
+          if-no-files-found: error

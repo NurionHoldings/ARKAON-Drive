@@ -1,0 +1,6 @@
+# LIVE provider investigation (2026-12-01)
+Google Navigation SDK: embedded navigation feed candidate, not a feed from the installed Google Maps app. Official documentation: https://developers.google.com/maps/documentation/navigation/android-sdk/tbt-feed and https://developers.google.com/maps/documentation/navigation/android-sdk/events . Requires SDK configuration, authorized key and billing review. ENROUTE/REROUTING/STOPPED must gate speech. Updates do not establish original audio completion; independently verify that signal before dual speech.
+Waze: official handoff only per https://developers.google.com/waze/deeplinks . No live guidance feed established by this documentation.
+TMAP, Google Maps standalone, Amap, Baidu, NAVITIME, Yandex: live feed unverified. Do not claim support or capture audio by default.
+Japan, USA and other supported markets: investigate embedded Google SDK first; confirm country coverage and terms separately. China: local providers and coordinate reference systems require independent validation. No popularity ranking verified.
+CI baseline: run 46589354059 debug job success (unit tests, APK, hash, artifact); signed release skipped. No physical test. No paid activation, main merge or release.
