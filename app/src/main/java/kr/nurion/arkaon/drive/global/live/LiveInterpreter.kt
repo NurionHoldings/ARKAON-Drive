@@ -8,7 +8,8 @@ data class LiveSettings(
     val volume: Float = 0.9f,
     val speed: Float = 1f,
     val delayMs: Long = 0,
-    val detail: Detail = Detail.STANDARD
+    val detail: Detail = Detail.STANDARD,
+    val language: String = "ko"
 ) {
     init {
         require(volume in 0f..1f && speed in 0.7f..1.5f && delayMs in 0..2000)
@@ -21,7 +22,7 @@ data class GuidanceEvent(
     val meters: Int?,
     val expiresAtElapsedMs: Long
 )
-data class SpeechPlan(val text: String, val volume: Float, val speed: Float, val notBeforeMs: Long, val expiresAtMs: Long)
+data class SpeechPlan(val text: String, val volume: Float, val speed: Float, val notBeforeMs: Long, val expiresAtMs: Long, val language: String = "ko")
 
 // Only an authenticated provider adapter may supply events. This core does not capture audio.
 class LiveInterpreter {
@@ -29,7 +30,7 @@ class LiveInterpreter {
     private val emitted = mutableSetOf<String>()
     private var settings = LiveSettings()
     fun configure(value: LiveSettings) { settings = value }
-    fun changeRoute(id: String?) { routeId = id; emitted.clear() }
+    fun changeRoute(id: String?) { if (routeId != id) { routeId = id; emitted.clear() } }
     fun plan(event: GuidanceEvent, nowMs: Long, originalFinished: Boolean, callActive: Boolean): SpeechPlan? {
         if (settings.mode == LiveMode.LOCAL_ONLY || callActive || !originalFinished) return null
         if (routeId.isNullOrBlank() || event.routeId != routeId || event.eventId.isBlank()) return null
@@ -45,7 +46,8 @@ class LiveInterpreter {
             Maneuver.STRAIGHT -> if (settings.detail == Detail.SHORT) "직진." else "직진하세요."
             Maneuver.ARRIVE -> "목적지에 도착했습니다."
         }
+        val rendered = if (settings.language == "ko") prefix + instruction else GuidanceLanguage.render(settings.language, event.maneuver, distance) ?: return null
         emitted.add(event.eventId)
-        return SpeechPlan(prefix + instruction, settings.volume, settings.speed, nowMs + settings.delayMs, event.expiresAtElapsedMs)
+        return SpeechPlan(rendered, settings.volume, settings.speed, nowMs + settings.delayMs, event.expiresAtElapsedMs, settings.language)
     }
 }
