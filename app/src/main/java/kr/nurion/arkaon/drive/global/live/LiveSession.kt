@@ -11,6 +11,7 @@ class LiveSession(private val output: LiveSpeechOutput) {
     private var active = false
     private var route: String? = null
     private var pending: SpeechPlan? = null
+    private var playingUntil: Long? = null
     private var settings = LiveSettings()
     fun connect(provider: Provider, authorized: Boolean, feedVerified: Boolean, originalCompletionVerified: Boolean) {
         disconnect()
@@ -33,7 +34,7 @@ class LiveSession(private val output: LiveSpeechOutput) {
         route = id
         engine.changeRoute(id)
     }
-    fun cancel() { pending = null; output.stop() }
+    fun cancel() { pending = null; playingUntil = null; output.stop() }
     fun receive(event: GuidanceEvent, now: Long, originalFinished: Boolean, callActive: Boolean) {
         if (!active || callActive || !originalFinished || settings.mode == LiveMode.LOCAL_ONLY) { cancel(); return }
         val next = engine.plan(event, now, originalFinished, callActive) ?: return
@@ -42,10 +43,12 @@ class LiveSession(private val output: LiveSpeechOutput) {
     }
     fun tick(now: Long, originalFinished: Boolean, callActive: Boolean, audioAllowed: Boolean) {
         if (!active || !originalFinished || callActive || !audioAllowed || settings.mode == LiveMode.LOCAL_ONLY) { cancel(); return }
+        if (playingUntil?.let { now >= it } == true) cancel()
         val p = pending ?: return
         if (now >= p.expiresAtMs) { cancel(); return }
         if (now < p.notBeforeMs) return
         pending = null
+        playingUntil = p.expiresAtMs
         output.speak(p)
     }
 }
