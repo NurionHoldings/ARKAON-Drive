@@ -20,4 +20,12 @@ class LiveSessionTest {
     @Test fun expiresBeforePlayback() { val o=Output(); val s=session(o); s.receive(event,1000,true,false); s.tick(5000,true,false,true); assertEquals(0,o.played) }
     @Test fun audioLossCancels() { val o=Output(); val s=session(o); s.receive(event,1000,true,false); s.tick(1000,true,false,false); s.tick(1001,true,false,true); assertEquals(0,o.played) }
     @Test fun offStopsActive() { val o=Output(); val s=session(o); s.receive(event,1000,true,false); s.tick(1000,true,false,true); val before=o.stops; s.configure(LiveSettings(mode=LiveMode.LOCAL_ONLY)); assertTrue(o.stops>before) }
+    @Test fun expiryStopsActive() {
+        val o=Output(); val s=session(o)
+        s.receive(event,1000,true,false); s.tick(1000,true,false,true)
+        val before=o.stops
+        s.tick(4999,true,false,true); assertEquals(before,o.stops)
+        s.tick(5000,true,false,true); assertEquals(before+1,o.stops)
+        s.tick(5001,true,false,true); assertEquals(before+1,o.stops)
+    }
 }
