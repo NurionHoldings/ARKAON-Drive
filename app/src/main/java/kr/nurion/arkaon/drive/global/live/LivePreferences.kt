@@ -20,9 +20,14 @@ class LivePreferences(context: Context) {
                 volume = prefs.getFloat("$k.volume", 0.9f),
                 speed = prefs.getFloat("$k.speed", 1f),
                 delayMs = prefs.getLong("$k.delay", 0),
-                detail = Detail.valueOf(prefs.getString("$k.detail", "STANDARD") ?: "STANDARD")
+                detail = Detail.valueOf(prefs.getString("$k.detail", "STANDARD") ?: "STANDARD"),
+                language = prefs.getString("language", "ko") ?: "ko"
             )
         }.getOrElse { LiveSettings(mode = LiveMode.LOCAL_ONLY) }
+    }
+    fun selectLanguage(language: String) {
+        require(language in GuidanceLanguage.supported())
+        prefs.edit().putString("language", language).apply()
     }
     fun save(country: String, value: LiveSettings) {
         val k = key(country)
