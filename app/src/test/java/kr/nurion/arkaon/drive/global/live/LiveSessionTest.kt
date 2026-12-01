@@ -6,7 +6,8 @@ class LiveSessionTest {
         var played = 0
         var stops = 0
         override fun stop() { stops++ }
-        override fun speak(plan: SpeechPlan) { played++ }
+        var accept = true
+        override fun speak(plan: SpeechPlan): Boolean { if (accept) played++; return accept }
     }
     private val event = GuidanceEvent("r","e",Maneuver.RIGHT,300,5000)
     private fun session(o: Output) = LiveSession(o).apply {
@@ -27,5 +28,12 @@ class LiveSessionTest {
         s.tick(4999,true,false,true); assertEquals(before,o.stops)
         s.tick(5000,true,false,true); assertEquals(before+1,o.stops)
         s.tick(5001,true,false,true); assertEquals(before+1,o.stops)
+    }
+    @Test fun rejectedOutputDoesNotRemainActive() {
+        val o=Output().apply { accept=false }; val s=session(o)
+        s.receive(event,1000,true,false); s.tick(1000,true,false,true)
+        assertEquals(0,o.played)
+        val before=o.stops
+        s.tick(5000,true,false,true); assertEquals(before,o.stops)
     }
 }

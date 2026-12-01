@@ -2,7 +2,7 @@ package kr.nurion.arkaon.drive.global.live
 
 interface LiveSpeechOutput {
     fun stop()
-    fun speak(plan: SpeechPlan)
+    fun speak(plan: SpeechPlan): Boolean
 }
 
 // All methods must run on the same serialized owner thread.
@@ -48,7 +48,7 @@ class LiveSession(private val output: LiveSpeechOutput) {
         if (now >= p.expiresAtMs) { cancel(); return }
         if (now < p.notBeforeMs) return
         pending = null
-        playingUntil = p.expiresAtMs
-        output.speak(p)
+        if (output.speak(p)) playingUntil = p.expiresAtMs
+        else cancel()
     }
 }

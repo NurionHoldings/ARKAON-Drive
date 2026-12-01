@@ -59,7 +59,7 @@ class LiveBridge(context: Context) : TextToSpeech.OnInitListener {
 private class ReadySpeech(private val output: LiveSpeechOutput) : LiveSpeechOutput {
     @Volatile var ready: Boolean = false
     override fun stop() { if (ready) output.stop() }
-    override fun speak(plan: SpeechPlan) { if (ready) output.speak(plan) }
+    override fun speak(plan: SpeechPlan): Boolean = ready && output.speak(plan)
 }
 
 object LiveNotices {
